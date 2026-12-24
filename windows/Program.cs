@@ -552,6 +552,10 @@ partial class Program
                 receipt.Outcome="Routine target changed"; Status(receipt.Outcome);return;
             }
             object identity=Desktop.Identity(hwnd);
+            bool calculatorButtons=manual && !review && !area && !walkthrough && taskMode=="Background" &&
+                IsLocalProvider(provider) && IsLoopbackEndpoint(endpoint) &&
+                spec.EndsWith(":Qwen3-VL-4B-Instruct",StringComparison.OrdinalIgnoreCase) &&
+                Desktop.IsCalculator(hwnd);
             bool sharing=false;
             for(int i=0;i<limit;i++) {
                 active.CancelAfter(TimeSpan.FromMinutes(4));
@@ -569,7 +573,7 @@ partial class Program
                     token.ThrowIfCancellationRequested();
                 }
                 string controls="";
-                try { if(!localOnly && !area) controls=await Task.Run(()=>Desktop.Inspect(hwnd),token); }
+                try { if(!localOnly && !area) controls=await Task.Run(()=>Desktop.Inspect(hwnd,numberedButtonsOnly:calculatorButtons),token); }
                 catch(System.Windows.Automation.ElementNotAvailableException) { Desktop.Validate(hwnd); }
                 catch(System.Runtime.InteropServices.COMException) { Desktop.Validate(hwnd); }
                 Step("Captured selected window");
@@ -625,9 +629,17 @@ partial class Program
                     receipt.Stage="Model request";
                     Label("Thinking","#F85A2A");
                     Status("Waiting for "+providerName+" • step "+(i+1));
-                    p=await Task.Run(()=>planner.Think(new {spec,endpoint,request=plannerRequest,mode=taskMode,jpeg,controls,history,area,walkthrough},token,provider=="codex",provider),token);
+                    p=await Task.Run(()=>planner.Think(new {spec,endpoint,request=plannerRequest,mode=taskMode,
+                        jpeg=calculatorButtons?null:jpeg,controls,history,area,walkthrough,calculatorButtons},token,provider=="codex",provider),token);
                     token.ThrowIfCancellationRequested();
                     if(p==null || p.error!=null) { receipt.Outcome="Model request failed";receipt.Category="Provider or response";Status(p==null?"Planner exited without a response.":p.error); return; }
+                    if(calculatorButtons && p.op=="choose_digit") {
+                        buttonName=p.text;
+                        point=await Task.Run(()=>Desktop.NamedButton(hwnd,buttonName,token),token);
+                        if(point==null) {Status("The selected digit button is unavailable.");return;}
+                        p=new Plan {op="click",x=point[0],y=point[1],text=""};
+                        Step("Selected calculator button "+buttonName+" from its label");
+                    }
                     Step("Received model response");
                 }
                 token.ThrowIfCancellationRequested();
@@ -684,6 +696,8 @@ partial class Program
                        (routineButton!=null && !SameApp(Desktop.AppPath(hwnd),routineApp)))
                         throw new InvalidOperationException("Window changed. Review a fresh request.");
                     Desktop.Validate(hwnd,false);
+                    if(calculatorButtons && !Desktop.IsCalculator(hwnd))
+                        throw new InvalidOperationException("Calculator changed. Review a fresh request.");
                     if(!Desktop.Matches(jpeg,Desktop.Capture(hwnd),p.x,p.y,localized)) throw new InvalidOperationException("Window changed. Review a fresh request.");
                     token.ThrowIfCancellationRequested();
                     if(point!=null) {

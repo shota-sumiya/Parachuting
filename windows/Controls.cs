@@ -23,6 +23,26 @@ public static partial class Desktop
     delegate bool EnumProc(IntPtr h, IntPtr p);
 
     [DllImport("user32")] static extern bool EnumWindows(EnumProc callback, IntPtr p);
+    [DllImport("user32")] static extern bool EnumChildWindows(IntPtr parent, EnumProc callback, IntPtr p);
+
+    public static bool IsCalculator(long hwnd)
+    {
+        string app=Path.GetFileName(AppPath(hwnd));
+        if(String.Equals(app,"CalculatorApp.exe",StringComparison.OrdinalIgnoreCase)) return true;
+        if(!String.Equals(app,"ApplicationFrameHost.exe",StringComparison.OrdinalIgnoreCase)) return false;
+        bool found=false;
+        EnumChildWindows(new IntPtr(hwnd),(child, unused)=> {
+            int pid;
+            if(GetWindowThreadProcessId(child,out pid)==0) return true;
+            try {
+                using(var process=Process.GetProcessById(pid))
+                    found=String.Equals(process.ProcessName,"CalculatorApp",StringComparison.OrdinalIgnoreCase);
+            } catch(ArgumentException) { return true; }
+              catch(System.ComponentModel.Win32Exception) { return true; }
+            return !found;
+        },IntPtr.Zero);
+        return found;
+    }
     [DllImport("user32", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder title, int size);
     [DllImport("user32")] static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32")] static extern bool IsIconic(IntPtr h);
@@ -324,7 +344,7 @@ public static partial class Desktop
     }
 
     /// Reports bounded accessibility labels and center coordinates, never UIA field values.
-    public static string Inspect(long hwnd, bool localTour=false)
+    public static string Inspect(long hwnd, bool localTour=false, bool numberedButtonsOnly=false)
     {
         using (new Pixels())
         {
@@ -351,11 +371,12 @@ public static partial class Desktop
                     bool edit = kind == ControlType.Edit;
                     if (!edit) queue.Enqueue(e);
                     if (kind == ControlType.Document || kind == ControlType.Text || !info.IsEnabled) continue;
-                    if (localTour && kind != ControlType.Button) continue;
+                    if ((localTour || numberedButtonsOnly) && kind != ControlType.Button) continue;
                     var box = info.BoundingRectangle;
                     if (box.IsEmpty || box.Width<=0 || box.Height<=0) continue;
                     string label = edit ? "text field" : info.Name;
                     if (String.IsNullOrWhiteSpace(label)) continue;
+                    if (numberedButtonsOnly && (label.Length!=1 || label[0]<'0' || label[0]>'9')) continue;
                     label = label.Replace('\r',' ').Replace('\n',' ').Replace('\t',' ');
                     bool interactive = edit || kind == ControlType.Button || kind == ControlType.CheckBox ||
                         kind == ControlType.ComboBox || kind == ControlType.TabItem || kind == ControlType.MenuItem ||
