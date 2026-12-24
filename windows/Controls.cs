@@ -344,7 +344,7 @@ public static partial class Desktop
     }
 
     /// Reports bounded accessibility labels and center coordinates, never UIA field values.
-    public static string Inspect(long hwnd, bool localTour=false, bool numberedButtonsOnly=false)
+    public static string Inspect(long hwnd, bool localTour=false, bool numberedButtonsOnly=false, bool namedButtonsOnly=false)
     {
         using (new Pixels())
         {
@@ -371,12 +371,14 @@ public static partial class Desktop
                     bool edit = kind == ControlType.Edit;
                     if (!edit) queue.Enqueue(e);
                     if (kind == ControlType.Document || kind == ControlType.Text || !info.IsEnabled) continue;
-                    if ((localTour || numberedButtonsOnly) && kind != ControlType.Button) continue;
+                    if ((localTour || numberedButtonsOnly || namedButtonsOnly) && kind != ControlType.Button) continue;
                     var box = info.BoundingRectangle;
                     if (box.IsEmpty || box.Width<=0 || box.Height<=0) continue;
                     string label = edit ? "text field" : info.Name;
                     if (String.IsNullOrWhiteSpace(label)) continue;
                     if (numberedButtonsOnly && (label.Length!=1 || label[0]<'0' || label[0]>'9')) continue;
+                    if (namedButtonsOnly && (label.Length>120 || label.IndexOfAny(new[]{'\r','\n','\t'})>=0)) continue;
+                    if (namedButtonsOnly) label=label.Trim();
                     label = label.Replace('\r',' ').Replace('\n',' ').Replace('\t',' ');
                     bool interactive = edit || kind == ControlType.Button || kind == ControlType.CheckBox ||
                         kind == ControlType.ComboBox || kind == ControlType.TabItem || kind == ControlType.MenuItem ||

@@ -283,8 +283,11 @@ partial class Program
         }
         public int amount {get;set;}
         public string text {get;set;}
+        public string ButtonLabel {get;set;}
         public string[] choices {get;set;}
         public override string ToString() {
+            if(op=="click" && !String.IsNullOrEmpty(ButtonLabel))
+                return "Click button: "+ButtonLabel;
             if(op=="drag") return "Drag from ("+x+", "+y+") to ("+endX+", "+endY+")";
             if(op=="scroll"||op=="hscroll") return op+" at ("+x+", "+y+") • wheel "+amount;
             if(op!="type" && op!="key" && op!="done") return op+" at ("+x+", "+y+")";
@@ -552,10 +555,10 @@ partial class Program
                 receipt.Outcome="Routine target changed"; Status(receipt.Outcome);return;
             }
             object identity=Desktop.Identity(hwnd);
-            bool calculatorButtons=manual && !review && !area && !walkthrough && taskMode=="Background" &&
+            bool textButtons=manual && !review && !area && !walkthrough && taskMode=="Background" &&
                 IsLocalProvider(provider) && IsLoopbackEndpoint(endpoint) &&
-                spec.EndsWith(":Qwen3-VL-4B-Instruct",StringComparison.OrdinalIgnoreCase) &&
-                Desktop.IsCalculator(hwnd);
+                spec.EndsWith(":Qwen3-VL-4B-Instruct",StringComparison.OrdinalIgnoreCase);
+            bool calculatorButtons=textButtons && Desktop.IsCalculator(hwnd);
             bool sharing=false;
             for(int i=0;i<limit;i++) {
                 active.CancelAfter(TimeSpan.FromMinutes(4));
@@ -573,9 +576,11 @@ partial class Program
                     token.ThrowIfCancellationRequested();
                 }
                 string controls="";
-                try { if(!localOnly && !area) controls=await Task.Run(()=>Desktop.Inspect(hwnd,numberedButtonsOnly:calculatorButtons),token); }
+                try { if(!localOnly && !area) controls=await Task.Run(()=>Desktop.Inspect(hwnd,
+                    numberedButtonsOnly:calculatorButtons,namedButtonsOnly:textButtons && !calculatorButtons),token); }
                 catch(System.Windows.Automation.ElementNotAvailableException) { Desktop.Validate(hwnd); }
                 catch(System.Runtime.InteropServices.COMException) { Desktop.Validate(hwnd); }
+                bool useNamedButtons=textButtons && !calculatorButtons && !String.IsNullOrWhiteSpace(controls);
                 Step("Captured selected window");
                 int[] point=null;
                 if(buttonName!=null && history.Count==0)
@@ -630,15 +635,17 @@ partial class Program
                     Label("Thinking","#F85A2A");
                     Status("Waiting for "+providerName+" • step "+(i+1));
                     p=await Task.Run(()=>planner.Think(new {spec,endpoint,request=plannerRequest,mode=taskMode,
-                        jpeg=calculatorButtons?null:jpeg,controls,history,area,walkthrough,calculatorButtons},token,provider=="codex",provider),token);
+                        jpeg=calculatorButtons || useNamedButtons?null:jpeg,controls,history,area,walkthrough,calculatorButtons,
+                        namedButtons=useNamedButtons},token,provider=="codex",provider),token);
                     token.ThrowIfCancellationRequested();
                     if(p==null || p.error!=null) { receipt.Outcome="Model request failed";receipt.Category="Provider or response";Status(p==null?"Planner exited without a response.":p.error); return; }
-                    if(calculatorButtons && p.op=="choose_digit") {
+                    if((calculatorButtons && p.op=="choose_digit") || (useNamedButtons && p.op=="choose_button")) {
                         buttonName=p.text;
+                        if(!SafeReviewText(buttonName)) {Status("The selected button label cannot be reviewed.");return;}
                         point=await Task.Run(()=>Desktop.NamedButton(hwnd,buttonName,token),token);
-                        if(point==null) {Status("The selected digit button is unavailable.");return;}
-                        p=new Plan {op="click",x=point[0],y=point[1],text=""};
-                        Step("Selected calculator button "+buttonName+" from its label");
+                        if(point==null) {Status("The selected button is unavailable.");return;}
+                        p=new Plan {op="click",x=point[0],y=point[1],text="",ButtonLabel=buttonName};
+                        Step("Selected button "+buttonName+" from its label");
                     }
                     Step("Received model response");
                 }
