@@ -69,13 +69,13 @@ partial class Program
     {
         mode=selected;
         foreach(Button b in Get<UniformGridAlias>("Modes").Children) {
-            bool on=(string)b.Content==mode;
+            bool on=b.Name==(mode=="Background"?"BackgroundMode":mode);
             b.Background=on?(Brush)win.Resources["Surface"]:Brushes.Transparent;
             b.Foreground=(Brush)win.Resources["Ink"];
             b.FontWeight=on?FontWeights.Bold:FontWeights.Normal;
         }
-        Get<TextBlock>("Hint").Text=mode=="Preview"?"See the next step without sending input.":
-            mode=="Background"?"Use supported controls only. Typing replaces a field.":"Uses your mouse and keyboard. Approve each action.";
+        Get<TextBlock>("Hint").Text=mode=="Preview"?"操作候補だけを表示します。":
+            mode=="Background"?"対応するボタンや入力欄を操作します。":"マウスとキーボードを使って操作します。";
         UpdatePreviewTools();
     }
     void Notify(string title, string message, Forms.ToolTipIcon icon = Forms.ToolTipIcon.Info)
@@ -92,6 +92,8 @@ partial class Program
     }
     void Cancel()
     {
+        rememberedButton=null;
+        rememberedWindow=null;
         if(loadingReview && !closing) { win.Close(); return; }
         StopNarration();
         if(closing) StopWatch("Watch stopped.");
@@ -120,8 +122,10 @@ partial class Program
     }
     void Heard(string words)
     {
-        if(String.Equals(words.TrimEnd('.', '!'),"stop",StringComparison.OrdinalIgnoreCase)) { Cancel(); return; }
+        string spoken=words.Trim().TrimEnd('.', '!', '。', '！');
+        if(String.Equals(spoken,"stop",StringComparison.OrdinalIgnoreCase) || spoken=="停止" || spoken=="ストップ") { Cancel(); return; }
         if(active!=null) {
+            if(Get<CheckBox>("AutoTarget").IsChecked==true) return;
             if(!review && localRequest==null && Target.SelectedValue!=null && !String.IsNullOrWhiteSpace(words)) {
                 var title=((KeyValuePair<long,string>)Target.SelectedItem).Value;
                 EnqueueTask((long)Target.SelectedValue,title,mode,words.Trim());
@@ -145,7 +149,8 @@ partial class Program
         };
         providers.SelectedIndex=0;
         foreach(Button b in Get<UniformGridAlias>("Modes").Children)
-            b.Click+=delegate { preferencesChanged=true; Mode((string)b.Content); };
+            b.Click+=delegate { preferencesChanged=true; Mode(b.Name=="BackgroundMode"?"Background":b.Name); };
+        Get<CheckBox>("RememberButton").Unchecked+=delegate { rememberedWindow=null; rememberedButton=null; };
         Mode("Preview");
         BindPanel();
         BindPreferences();
@@ -368,7 +373,7 @@ partial class Program
         Btn("Allow").Visibility=Visibility.Visible;
         Get<StackPanel>("Review").Visibility=Visibility.Visible;
         bool preview=mode=="Preview";
-        Btn("Allow").Content=localRequest!=null?"Back to setup":preview?"Back to request":"Approve once";
+        Btn("Allow").Content=localRequest!=null?"セットアップに戻る":preview?"指示に戻る":"この操作を承認";
         Btn("Allow").ToolTip="With this button focused, press Enter or Y.";
         Btn("Fold").IsEnabled=false;
         Status(preview?"Preview only. No input sent.":"Check the action and target. Stop rejects this request.");
@@ -475,7 +480,7 @@ partial class Program
         Request.IsEnabled=!value || canQueue;
         Btn("Clear").IsEnabled=!value || canQueue;
         Btn("Run").IsEnabled=!value || canQueue;
-        Btn("Run").Content=canQueue?"Queue":"Run ↵";
+        Btn("Run").Content=canQueue?"予約":"実行 ↵";
         Btn("Talk").IsEnabled=!value && Hands.IsChecked!=true;
         Hands.IsEnabled=!value || Hands.IsChecked==true;
     }
@@ -489,6 +494,7 @@ partial class Program
         if(Guiding || recording!=null || closing || loadingReview || voice.Transcribing) return;
         if(active!=null) {
             if(review || localRequest!=null) return;
+            if(Get<CheckBox>("AutoTarget").IsChecked==true) {Status("現在の操作が終わってから、次の指示を送ってください。");return;}
             if(mode=="Preview" && (AreaOnly || Walkthrough)) {Status("Finish the current preview before starting another.");return;}
             if(Target.SelectedValue==null || String.IsNullOrWhiteSpace(Request.Text)) {
                 Status("Select a window and enter a request to queue."); return;
@@ -498,6 +504,8 @@ partial class Program
             return;
         }
         if(voice.Listening && Hands.IsChecked!=true) {Status("Release the microphone to finish speaking.");return;}
+        if(!review && localRequest==null && !String.IsNullOrWhiteSpace(Request.Text) &&
+            Get<CheckBox>("AutoTarget").IsChecked==true && !SelectNamedWindow(Request.Text)) return;
         if(Target.SelectedValue==null || String.IsNullOrWhiteSpace(Request.Text)) {
             Expand(true);Status("Select a window and enter or speak a request."); return;
         }
@@ -505,6 +513,41 @@ partial class Program
         string title=((KeyValuePair<long,string>)Target.SelectedItem).Value;
         ExecuteTask(hwnd,title,mode,Request.Text,null,manual:true);
     }
+
+    bool SelectNamedWindow(string request)
+    {
+        // Use the same visible-window registry and identity checks as the manual picker.
+        Refresh();
+        long? exact=null;
+        long? match=null;
+        bool ambiguous=false, exactAmbiguous=false;
+        foreach(KeyValuePair<long,string> entry in Target.Items) {
+            int separator=entry.Value.LastIndexOf(" - ",StringComparison.Ordinal);
+            string app=(separator>=0?entry.Value.Substring(separator+3):entry.Value).Trim();
+            if(separator>=0 && request.IndexOf(entry.Value,StringComparison.OrdinalIgnoreCase)>=0) {
+                if(exact!=null) exactAmbiguous=true;
+                exact=entry.Key;
+            }
+            if(app.Length<2 || request.IndexOf(app,StringComparison.OrdinalIgnoreCase)<0) continue;
+            if(match!=null) ambiguous=true;
+            match=entry.Key;
+        }
+        if(exact!=null && !exactAmbiguous) match=exact;
+        else if(ambiguous || exactAmbiguous) {
+            Status("候補が複数あります。ウィンドウ名まで言うか、自動選択をオフにしてください。");
+            return false;
+        }
+        if(match==null) {
+            Status("操作するアプリ名も言ってください。例：メモ帳の設定を開いて");
+            return false;
+        }
+        Target.SelectedValue=match.Value;
+        return Target.SelectedValue!=null;
+    }
+
+    object rememberedWindow;
+    string rememberedButton, rememberedRequest;
+    int rememberedX, rememberedY;
     async void ExecuteTask(long hwnd,string title,string taskMode,string request,string scheduleId,string routineButton=null,string routineApp=null,bool manual=false)
     {
         if(active!=null || closing) return;
@@ -693,8 +736,20 @@ partial class Program
                 string fresh=await Task.Run(()=>Desktop.Capture(hwnd),token);
                 token.ThrowIfCancellationRequested();
                 if(!await Task.Run(()=>Desktop.Matches(jpeg,fresh,p.x,p.y,localized),token)) {receipt.Outcome="Window changed";Status("The window changed while planning. Run again for a new preview.");return;}
-                if(!await Approve(jpeg,p,title,token)) {receipt.Outcome="Action cancelled";Status("Action cancelled.");return;}
+                bool remember=manual && textButtons && point!=null && SafeReviewText(buttonName) &&
+                    Get<CheckBox>("RememberButton").IsChecked==true;
+                bool alreadyApproved=remember && ReferenceEquals(rememberedWindow,identity) &&
+                    String.Equals(rememberedButton,buttonName,StringComparison.Ordinal) &&
+                    String.Equals(rememberedRequest,request.Trim(),StringComparison.Ordinal) &&
+                    rememberedX==p.x && rememberedY==p.y;
+                if(!alreadyApproved && !await Approve(jpeg,p,title,token)) {
+                    receipt.Outcome="Action cancelled";Status("操作を中止しました。");return;
+                }
                 token.ThrowIfCancellationRequested();
+                if(remember) {
+                    rememberedWindow=identity; rememberedButton=buttonName; rememberedX=p.x; rememberedY=p.y;
+                    rememberedRequest=request.Trim();
+                }
                 Label("Working","#F85A2A"); Status("Checking target before input…");
                 receipt.Stage="Input";
                 if(taskMode=="Drive") win.Topmost=false;

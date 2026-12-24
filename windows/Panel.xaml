@@ -198,17 +198,17 @@
          <Grid><Ellipse Stroke="{DynamicResource Accent}" StrokeThickness="1.4" Width="30" Height="30"/>
           <Path Data="M5,1 A3,3 0 0 1 11,1 L11,7 A3,3 0 0 1 5,7 Z M2,6 A6,6 0 0 0 14,6 M8,12 L8,15 M5,15 L11,15" Stroke="{DynamicResource Accent}" StrokeThickness="1.5" Fill="Transparent" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
         </Button>
-        <Button Name="Run" DockPanel.Dock="Right" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Rule}" Content="Run ↵" ToolTip="Run request (Enter)" FontSize="12" FontWeight="SemiBold"/>
+        <Button Name="Run" DockPanel.Dock="Right" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Rule}" Content="実行 ↵" ToolTip="Enter で実行" FontSize="12" FontWeight="SemiBold"/>
         <Button Name="Clear" DockPanel.Dock="Right" Content="×" Padding="3,0" ToolTip="Clear request" AutomationProperties.Name="Clear request"/>
         <Grid>
-         <TextBox Name="Request" AutomationProperties.Name="Request" MinHeight="32" MaxHeight="92" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MaxLength="2000"/>
-         <TextBlock Name="Empty" Text="Ask Parachuting to do something" IsHitTestVisible="False" Margin="7,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" FontSize="13"/>
+         <TextBox Name="Request" AutomationProperties.Name="指示" ToolTip="Windowsの音声アクセスでも入力できます。Enterで実行します。" MinHeight="32" MaxHeight="92" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MaxLength="2000"/>
+         <TextBlock Name="Empty" Text="例：メモ帳の設定を開いて" IsHitTestVisible="False" Margin="7,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" FontSize="13"/>
         </Grid>
        </DockPanel>
       </Border>
       <Border Background="{DynamicResource Tile}" CornerRadius="9" Padding="2" Margin="0,12,0,0">
        <UniformGrid Name="Modes" Columns="3">
-        <Button Name="Preview" Content="Preview"/><Button Name="BackgroundMode" Content="Background" Padding="1,4"/><Button Name="Drive" Content="Drive"/>
+        <Button Name="Preview" Content="プレビュー"/><Button Name="BackgroundMode" Content="バックグラウンド" Padding="1,4"/><Button Name="Drive" Content="ドライブ"/>
        </UniformGrid>
       </Border>
       <TextBlock Name="Hint" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,7,0,10" FontSize="13"/>
@@ -218,9 +218,12 @@
         <ComboBox Name="Target" ToolTip="{Binding SelectedItem.Value,RelativeSource={RelativeSource Self}}" AutomationProperties.Name="Target window" SelectedValuePath="Key" TextSearch.TextPath="Value">
          <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Value}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}"/></DataTemplate></ComboBox.ItemTemplate>
         </ComboBox>
-        <TextBlock Name="Pick" Text="Choose a window" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0" Foreground="{DynamicResource Muted}"/>
+        <TextBlock Name="Pick" Text="対象ウィンドウ" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0" Foreground="{DynamicResource Muted}"/>
        </Grid>
       </DockPanel>
+      <CheckBox Name="AutoTarget" Content="指示に含まれるアプリ名から自動選択" IsChecked="True" Margin="0,6,0,0"/>
+      <CheckBox Name="RememberButton" Content="同じ窓・同じボタンの承認を再利用" Margin="0,3,0,0"
+                ToolTip="ローカル4Bのバックグラウンド操作のみ。停止または終了で解除。"/>
       <Border Name="QueueBar" Visibility="Collapsed" Background="{DynamicResource Tile}" CornerRadius="9" Padding="8,6" Margin="0,8,0,0">
        <StackPanel>
         <DockPanel>
@@ -314,7 +317,7 @@
       </StackPanel>
      </StackPanel>
      <DockPanel Name="AudioBar" Margin="15,10,15,0">
-      <CheckBox Name="Hands" Content="Hands-free" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{DynamicResource Ink}" FontSize="12"/>
+      <CheckBox Name="Hands" Content="ハンズフリー" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{DynamicResource Ink}" FontSize="12"/>
       <Button Name="HistoryBtn" DockPanel.Dock="Right" Content="History" Foreground="{DynamicResource Muted}" FontSize="12" Padding="5,3" Margin="0,0,8,0" ToolTip="Show recent tasks"/>
       <Button Name="ModelLink" HorizontalAlignment="Left" Foreground="{DynamicResource Muted}" FontSize="12" MaxWidth="175" Padding="0,3" ToolTip="Change provider or model" />
      </DockPanel>
@@ -332,7 +335,7 @@
       <ScrollViewer Name="Zoom" MaxHeight="270" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled"><Image Name="Shot" MaxHeight="270" Stretch="Uniform" ToolTip="Click to enlarge or restore" Cursor="Hand"/></ScrollViewer>
       <ScrollViewer MaxHeight="130" VerticalScrollBarVisibility="Auto"><TextBlock Name="Action" TextWrapping="Wrap" Margin="0,8"/></ScrollViewer>
       <StackPanel Name="ChoiceButtons" Visibility="Collapsed" Margin="0,0,0,4"/>
-      <Button Name="Allow" Background="{DynamicResource Ink}" Foreground="{DynamicResource Surface}" FontWeight="SemiBold" Content="Approve once"/>
+      <Button Name="Allow" Background="{DynamicResource Ink}" Foreground="{DynamicResource Surface}" FontWeight="SemiBold" Content="この操作を承認"/>
      </StackPanel>
      <Border BorderBrush="{DynamicResource Rule}" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="14,12,14,6">
       <DockPanel>
@@ -345,7 +348,7 @@
     <Border Name="StatusBar" Background="{DynamicResource Tile}" CornerRadius="11" Margin="14,0" Padding="11,9">
      <StackPanel>
       <DockPanel>
-       <Button Name="Stop" DockPanel.Dock="Right" Content="■  Stop" Foreground="{DynamicResource Danger}" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Rule}" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Top"/>
+       <Button Name="Stop" DockPanel.Dock="Right" Content="■ 停止" Foreground="{DynamicResource Danger}" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Rule}" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Top"/>
        <ScrollViewer MaxHeight="122" VerticalScrollBarVisibility="Auto"><TextBlock Name="Status" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="13" AutomationProperties.LiveSetting="Polite"/></ScrollViewer>
       </DockPanel>
       <StackPanel Name="Timeline"/>
