@@ -37,7 +37,7 @@ partial class Program
     TextBox Request { get { return Get<TextBox>("Request"); } }
     ComboBox Target { get { return Get<ComboBox>("Target"); } }
     CheckBox Hands { get { return Get<CheckBox>("Hands"); } }
-    void Status(string message) { Get<TextBlock>("Status").Text=message; }
+    void Status(string message) { Get<TextBlock>("Status").Text=JapaneseLog(message); }
     void Expand(bool open)
     {
         folded=!open;
@@ -290,6 +290,23 @@ partial class Program
         public string text {get;set;}
         public string ButtonLabel {get;set;}
         public string[] choices {get;set;}
+        public string DisplayJapanese() {
+            string point="("+x+", "+y+")";
+            switch(op) {
+                case "click": return String.IsNullOrEmpty(ButtonLabel)?point+" をクリック":"「"+ButtonLabel+"」ボタンを押す";
+                case "right": return point+" を右クリック";
+                case "double": return point+" をダブルクリック";
+                case "move": return point+" に移動";
+                case "drag": return point+" から ("+endX+", "+endY+") にドラッグ";
+                case "scroll": case "hscroll": return point+" でスクロール（"+amount+"）";
+                case "type": return "入力："+text;
+                case "key": return "キー："+text;
+                case "expand": return point+" を展開";
+                case "collapse": return point+" を折りたたむ";
+                case "done": return text;
+                default: return ToString();
+            }
+        }
         public override string ToString() {
             if(op=="click" && !String.IsNullOrEmpty(ButtonLabel))
                 return "Click button: "+ButtonLabel;
@@ -368,7 +385,7 @@ partial class Program
         Get<Image>("Shot").MaxHeight=270;
         Get<ScrollViewer>("Zoom").HorizontalScrollBarVisibility=Get<ScrollViewer>("Zoom").VerticalScrollBarVisibility=ScrollBarVisibility.Disabled;
         Get<Image>("Shot").Source=Picture(jpeg,plan);
-        Get<TextBlock>("Action").Text=localRequest!=null?"The ring marks the button in "+title+". No click was sent.":mode+" • "+title+"\n"+(mode=="Background" && plan.op=="type"?"Replace entire field with\n"+plan.text:plan.ToString());
+        Get<TextBlock>("Action").Text=localRequest!=null?"「"+title+"」のボタンを丸で示しています。クリックは送っていません。":JapaneseLog(mode)+" • "+title+"\n"+(mode=="Background" && plan.op=="type"?"入力欄全体を次の内容に置き換えます\n"+plan.text:plan.DisplayJapanese());
         Get<StackPanel>("ChoiceButtons").Visibility=Visibility.Collapsed;
         Btn("Allow").Visibility=Visibility.Visible;
         Get<StackPanel>("Review").Visibility=Visibility.Visible;
@@ -610,7 +627,7 @@ partial class Program
                 if(scheduleId!=null) ValidateScheduledTarget(scheduleId,hwnd);
                 if(!ReferenceEquals(identity,Desktop.Identity(hwnd))) throw new InvalidOperationException("Select the window again.");
                 Label("Reading","#F85A2A");
-                Status("Reading selected window • step "+(i+1));
+                Status("対象ウィンドウを読み取っています · 手順 "+(i+1));
                 string jpeg=await Task.Run(()=>Desktop.Capture(hwnd),token);
                 if(area) {
                     receipt.Stage="Crop review";
@@ -676,7 +693,7 @@ partial class Program
                     if(scheduleId!=null) ValidateScheduledTarget(scheduleId,hwnd);
                     receipt.Stage="Model request";
                     Label("Thinking","#F85A2A");
-                    Status("Waiting for "+providerName+" • step "+(i+1));
+                    Status(providerName+" の応答を待っています · 手順 "+(i+1));
                     p=await Task.Run(()=>planner.Think(new {spec,endpoint,request=plannerRequest,mode=taskMode,
                         jpeg=calculatorButtons || useNamedButtons?null:jpeg,controls,history,area,walkthrough,calculatorButtons,
                         namedButtons=useNamedButtons},token,provider=="codex",provider),token);
@@ -688,7 +705,7 @@ partial class Program
                         point=await Task.Run(()=>Desktop.NamedButton(hwnd,buttonName,token),token);
                         if(point==null) {Status("The selected button is unavailable.");return;}
                         p=new Plan {op="click",x=point[0],y=point[1],text="",ButtonLabel=buttonName};
-                        Step("Selected button "+buttonName+" from its label");
+                        Step("「"+buttonName+"」ボタンを選びました");
                     }
                     Step("Received model response");
                 }
@@ -701,12 +718,12 @@ partial class Program
                     string picked=await AskChoice(jpeg,p,title,token);
                     if(picked==null) {receipt.Outcome="Question cancelled"; Status(receipt.Outcome); return; }
                     receipt.Answers++;
-                    Step("Answered: "+picked);
+                    Step("選んだ回答："+picked);
                     history.Add("Question: "+p.text+" -> User chose: "+picked);
                     continue;
                 }
                 if(p.op=="done") {
-                    Status("Model response • "+p.text);
+                    Status("モデルの回答 · "+p.text);
                     receipt.Outcome="Model responded";
                     if(manual && !review) SpeakReply(p.text);
                     if(!win.IsVisible) Notify("Parachuting finished",p.text);
@@ -728,7 +745,7 @@ partial class Program
                 }
                 if(taskMode=="Preview") {
                     if(!await Approve(jpeg,p,title,token)) {receipt.Outcome="Preview cancelled";Status("Preview cancelled. No input sent.");return;}
-                    Status(localOnly?"Preview complete. Nothing was clicked. Try another button or set up your AI.":"Preview only • "+p); receipt.Outcome="Preview only";if(point!=null) approvedButton=buttonName; return;
+                    Status(localOnly?"プレビューが完了しました。クリックは送っていません。":"プレビューのみ · "+p.DisplayJapanese()); receipt.Outcome="Preview only";if(point!=null) approvedButton=buttonName; return;
                 }
                 // Unpositioned actions and drags require an unchanged frame.
                 receipt.Stage="Window recheck";
@@ -772,12 +789,12 @@ partial class Program
                 win.Topmost=true;
                 receipt.Actions++;
                 Step(result);
-                if(point!=null) {approvedButton=buttonName;receipt.Outcome="Approved click sent";Status(receipt.Summary());return;}
+                if(point!=null) {approvedButton=buttonName;receipt.Outcome="Approved click sent";Status(receipt.DisplayJapanese());return;}
                 history.Add(p+" • "+result);
                 await Task.Delay(500,token);
             }
             receipt.Outcome=walkthrough?"Guide turn limit reached":"Turn limit reached";
-            Status(receipt.Summary());
+            Status(receipt.DisplayJapanese());
         } catch(Exception e) {
             if(e is Desktop.DispatchedException) {receipt.Actions++;receipt.Uncertain=true;}
             receipt.Category=receipt.Uncertain?"Input uncertain":token.IsCancellationRequested?"Cancelled":
@@ -795,8 +812,9 @@ partial class Program
             active.Dispose(); active=null; Busy(false); if(!closing) win.Topmost=true;
             if(!localOnly && !closing) {
                 supportSummary=receipt.Support(taskMode);
-                Get<TextBlock>("SupportText").Text=supportSummary;
-                if(!area) RecordHistory(request,title,taskMode,receipt.Summary(),receipt.Actions,hwnd,approvedButton,appPath);
+                supportDisplaySummary=receipt.SupportDisplay(taskMode);
+                Get<TextBlock>("SupportText").Text=supportDisplaySummary;
+                if(!area) RecordHistory(request,title,taskMode,receipt.DisplayJapanese(),receipt.Actions,hwnd,approvedButton,appPath);
                 if(receipt.Uncertain && taskQueue.Count>0) {
                     taskQueue.Clear();
                     RenderQueue();

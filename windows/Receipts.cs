@@ -21,21 +21,34 @@ partial class Program
         {
             return "Parachuting "+CurrentVersionTag()+" · "+taskMode+"\nStage: "+Stage+" · Error: "+Category+"\n"+Summary();
         }
+        public string DisplayJapanese()
+        {
+            string outcome=Outcome==Category+" during "+Stage
+                ? JapaneseLog(Stage)+"で"+JapaneseLog(Category)
+                : JapaneseLog(Outcome);
+            return outcome+" · 処理 "+Turns+" 回 · 回答 "+Answers+" 件 · 操作 "+Actions+" 件"+
+                (Uncertain?"。結果を確認してください。":Actions>0?"。対象画面で結果を確認してください。":"。");
+        }
+        public string SupportDisplay(string taskMode)
+        {
+            return "Parachuting "+CurrentVersionTag()+" · "+JapaneseLog(taskMode)+
+                "\n段階："+JapaneseLog(Stage)+" · エラー："+JapaneseLog(Category)+"\n"+DisplayJapanese();
+        }
     }
-    string supportSummary;
+    string supportSummary, supportDisplaySummary;
     void BindReceipts()
     {
         Btn("Support").Click+=delegate {
             var panel=Get<StackPanel>("SupportPanel");
             panel.Visibility=panel.Visibility==Visibility.Visible?Visibility.Collapsed:Visibility.Visible;
-            Get<TextBlock>("SupportText").Text=supportSummary ?? ("Parachuting "+CurrentVersionTag()+" · No completed task yet.");
+            Get<TextBlock>("SupportText").Text=supportDisplaySummary ?? ("Parachuting "+CurrentVersionTag()+" · 完了した操作はありません。");
         };
         Btn("CopySupport").Click+=delegate {
             try {
-                Clipboard.SetText(Get<TextBlock>("SupportText").Text);
-                Status("Diagnostics copied. Nothing was uploaded.");
+                Clipboard.SetText(supportSummary ?? ("Parachuting "+CurrentVersionTag()+" · No completed task yet."));
+                Status("診断情報をコピーしました。送信はしていません。");
             } catch(System.Runtime.InteropServices.ExternalException) {
-                Status("Clipboard busy. Try copying again.");
+                Status("クリップボードを使用できません。もう一度コピーしてください。");
             }
         };
     }

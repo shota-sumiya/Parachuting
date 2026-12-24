@@ -27,7 +27,7 @@ partial class Program
     }
     void Label(string label, string color)
     {
-        Get<TextBlock>("Mic").Text=label;
+        Get<TextBlock>("Mic").Text=JapaneseLog(label);
         Get<Ellipse>("Dot").Fill=new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
     }
     void UpdateModel()
@@ -48,7 +48,7 @@ partial class Program
         if(!elapsed.IsRunning) return;
         var list=Get<StackPanel>("Timeline");
         var row=new DockPanel {Margin=new Thickness(0,6,0,0)};
-        var duration=new TextBlock { Text=(elapsed.Elapsed-lastStep).TotalSeconds.ToString("0.0")+" s", FontFamily=new FontFamily("Consolas"), FontSize=12,VerticalAlignment=VerticalAlignment.Center };
+        var duration=new TextBlock { Text=(elapsed.Elapsed-lastStep).TotalSeconds.ToString("0.0")+" 秒", FontFamily=new FontFamily("Consolas"), FontSize=12,VerticalAlignment=VerticalAlignment.Center };
         lastStep=elapsed.Elapsed;
         duration.SetResourceReference(TextBlock.ForegroundProperty,"Muted");
         DockPanel.SetDock(duration,Dock.Right);
@@ -56,7 +56,7 @@ partial class Program
         var tick=new TextBlock {Text="✓",Margin=new Thickness(0,0,8,0),FontWeight=FontWeights.Bold};
         tick.SetResourceReference(TextBlock.ForegroundProperty,"Accent");
         row.Children.Add(tick);
-        row.Children.Add(new TextBlock {Text=title, FontSize=13, TextTrimming=TextTrimming.CharacterEllipsis});
+        row.Children.Add(new TextBlock {Text=JapaneseLog(title), FontSize=13, TextTrimming=TextTrimming.CharacterEllipsis});
         list.Children.Add(row);
         if(list.Children.Count>6) list.Children.RemoveAt(0);
     }

@@ -325,7 +325,7 @@
       <StackPanel>
        <DockPanel>
         <Button Name="ClearHistory" DockPanel.Dock="Right" Content="Clear" FontSize="11" Padding="5,2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Rule}"/>
-        <TextBlock Text="Recent tasks" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+        <TextBlock Text="最近の操作" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
        </DockPanel>
        <TextBlock Name="HistoryEmpty" Text="No tasks yet in this session." FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,4,0,0"/>
        <StackPanel Name="HistoryList" Margin="0,4,0,0"/>
@@ -339,7 +339,7 @@
      </StackPanel>
      <Border BorderBrush="{DynamicResource Rule}" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="14,12,14,6">
       <DockPanel>
-       <TextBlock Text="Now" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" FontSize="13"/>
+       <TextBlock Text="今回の操作" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" FontSize="13"/>
        <TextBlock Name="Elapsed" HorizontalAlignment="Right" FontFamily="Consolas" Foreground="{DynamicResource Muted}"/>
       </DockPanel>
      </Border>

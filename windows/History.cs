@@ -91,7 +91,7 @@ partial class Program
                 top.Children.Add(save);
             }
             var meta=new TextBlock {
-                Text=item.Time.ToString("HH:mm")+" · "+item.Mode+" · "+item.Title,
+                Text=item.Time.ToString("HH:mm")+" · "+JapaneseLog(item.Mode)+" · "+item.Title,
                 FontSize=11, TextTrimming=TextTrimming.CharacterEllipsis, VerticalAlignment=VerticalAlignment.Center
             };
             meta.SetResourceReference(TextBlock.ForegroundProperty,"Muted");

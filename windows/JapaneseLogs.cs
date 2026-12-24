@@ -1,0 +1,80 @@
+using System;
+using System.Collections.Generic;
+
+partial class Program
+{
+    static readonly Dictionary<string,string> JapaneseLogLabels = new Dictionary<string,string>(StringComparer.Ordinal) {
+        {"Preview","プレビュー"}, {"Background","バックグラウンド"}, {"Drive","ドライブ"},
+        {"Ready","準備完了"}, {"Working","操作中"}, {"Reading","読み取り中"},
+        {"Thinking","判断中"}, {"Listening","聞き取り中"}, {"Transcribing","文字起こし中"},
+        {"Waiting for you","承認待ち"}, {"Needs your input","回答待ち"},
+        {"Starting","開始"}, {"Stopped","停止"}, {"Window eligibility","対象ウィンドウの確認"},
+        {"Capture","画面の取得"}, {"Crop review","切り抜き範囲の確認"},
+        {"Sharing review","送信内容の確認"}, {"Model request","モデルへの問い合わせ"},
+        {"Question","追加確認"}, {"Review","操作内容の確認"},
+        {"Window recheck","対象ウィンドウの再確認"}, {"Input","操作の実行"},
+        {"None","なし"}, {"Provider or response","モデル接続または応答"},
+        {"Input uncertain","実行結果を確認できません"}, {"Cancelled","中止"},
+        {"Unavailable or refused","利用不可または拒否"}, {"Interrupted","中断"},
+        {"Routine target changed","手順の対象が変わりました"},
+        {"Routine button unavailable","手順のボタンが見つかりません"},
+        {"Crop cancelled","切り抜きを中止しました"}, {"App note declined","アプリメモの共有を中止しました"},
+        {"Sharing declined","共有を中止しました"}, {"Model request failed","モデルへの問い合わせに失敗しました"},
+        {"No answer for the selected area","選択範囲について回答を得られませんでした"},
+        {"Question cancelled","追加確認を中止しました"}, {"Model responded","モデルが回答しました"},
+        {"Guide stopped","操作ガイドを停止しました"}, {"Local instruction reviewed","操作ガイドを確認しました"},
+        {"Preview cancelled","プレビューを中止しました"}, {"Preview only","プレビューのみ"},
+        {"Window changed","ウィンドウの状態が変わりました"}, {"Action cancelled","操作を中止しました"},
+        {"Approved click sent","承認済みのクリックを送りました"},
+        {"Guide turn limit reached","ガイドの手順数が上限に達しました"},
+        {"Turn limit reached","処理回数が上限に達しました"},
+        {"Input sent but unconfirmed","操作を送りましたが、結果を確認できませんでした"},
+        {"Captured selected window","対象ウィンドウを取得しました"},
+        {"Matched button by name","名前でボタンを照合しました"},
+        {"Received model response","モデルの応答を受信しました"},
+        {"Invoked control.","コントロールを実行しました。"},
+        {"Requested toggle.","切り替えを要求しました。"},
+        {"Requested selection.","選択を要求しました。"},
+        {"Verified field contents.","入力欄の内容を確認しました。"},
+        {"Moved pointer to selected window.","対象ウィンドウにポインターを移動しました。"},
+        {"Background action sent. The target took focus, so the task stopped.","操作を送りました。対象ウィンドウが手前に出たため処理を停止しました。"},
+        {"Windows narration unavailable. Read the reply on screen.","Windowsの読み上げを利用できません。画面で回答を確認してください。"},
+        {"No eligible windows. Open an app and refresh.","操作できるウィンドウがありません。アプリを開いて一覧を更新してください。"},
+        {"Choose a window to get started.","対象ウィンドウを選ぶか、指示にアプリ名を含めてください。"},
+        {"Could not list windows. Try Refresh.","ウィンドウ一覧を取得できませんでした。更新してください。"},
+        {"Stopped and cleared queued tasks.","停止し、予約を取り消しました。"},
+        {"Stopped. Already dispatched input cannot be undone.","停止しました。すでに送った操作は取り消せません。"},
+        {"Preview only. No input sent.","プレビューです。操作は送っていません。"},
+        {"Preview cancelled. No input sent.","プレビューを中止しました。操作は送っていません。"},
+        {"Check the action and target. Stop rejects this request.","操作と対象を確認してください。「停止」で中止できます。"},
+        {"Choose an answer to continue, or Stop to cancel.","回答を選ぶと続けられます。「停止」で中止できます。"},
+        {"Select a window and enter or speak a request.","対象ウィンドウを選び、指示を入力するか話してください。"},
+        {"The selected button is unavailable.","選んだボタンは現在操作できません。"},
+        {"The selected button label cannot be reviewed.","選んだボタンの名前を確認画面に表示できません。"},
+        {"The window changed while planning. Run again for a new preview.","判断中に画面が変わりました。もう一度実行してください。"},
+        {"Button changed. Review a fresh request.","ボタンの状態が変わりました。もう一度指示を実行してください。"},
+        {"Window changed. Review a fresh request.","ウィンドウの状態が変わりました。もう一度指示を実行してください。"},
+        {"Checking target before input…","実行前に対象を再確認しています…"},
+        {"No single valid command returned. Try a more specific request.","モデルから実行できる操作が返りませんでした。指示を具体的にしてください。"},
+        {"Could not determine a unique button. Specify its name.","ボタンを一つに絞れませんでした。ボタン名を指定してください。"},
+        {"No uniquely named buttons are available in this window.","このウィンドウに名前で特定できるボタンがありません。"},
+        {"Could not interpret the button request.","ボタン操作の指示を解釈できませんでした。"},
+        {"Could not interpret the Calculator request.","電卓への指示を解釈できませんでした。"},
+        {"The model's choice does not match the number in the request.","モデルが選んだ数字が指示と一致しません。"},
+        {"Say which Calculator number to press.","押したい電卓の数字を指定してください。"},
+        {"Cannot connect to the model service. Check that it is running.","モデルに接続できません。モデルが起動しているか確認してください。"},
+        {"Vision request timed out. Try a smaller model or a smaller window.","画面認識が時間切れになりました。小さいモデルやウィンドウで試してください。"},
+        {"No speech recognized.","音声を認識できませんでした。"},
+        {"Hands-free listening","ハンズフリーで聞き取り中"},
+        {"Listening until you release","聞き取り中。話し終わったらボタンを離してください。"},
+        {"Opening the microphone…","マイクを準備しています…"},
+        {"Transcribing on this PC…","このPCで文字起こししています…"},
+        {"Review the transcript before pressing Run.","文字起こしを確認してから「実行」を押してください。"}
+    };
+
+    static string JapaneseLog(string value)
+    {
+        string translated;
+        return value!=null && JapaneseLogLabels.TryGetValue(value,out translated)?translated:value;
+    }
+}
